@@ -139,10 +139,10 @@ class Stage(Base):
     __tablename__ = "stages"
     __table_args__ = (
         UniqueConstraint("workspace_id", "id"),
-        UniqueConstraint(
-            "workspace_id", "position", deferrable=True, initially="DEFERRED"
+        UniqueConstraint("workspace_id", "position", deferrable=True, initially="DEFERRED"),
+        Index(
+            "uq_stages_workspace_id_name_lower", "workspace_id", text("lower(name)"), unique=True
         ),
-        Index("uq_stages_workspace_id_name_lower", "workspace_id", text("lower(name)"), unique=True),
         CheckConstraint("probability BETWEEN 0 AND 100", name="probability_range"),
         CheckConstraint("rot_days BETWEEN 1 AND 365", name="rot_days_range"),
         CheckConstraint("position >= 0", name="position_positive"),
@@ -338,9 +338,7 @@ class Activity(Base):
             ondelete="SET NULL (user_id)",
         ),
         CheckConstraint(_in("kind", ACTIVITY_KINDS), name="kind_valid"),
-        CheckConstraint(
-            "num_nonnulls(deal_id, contact_id, company_id) >= 1", name="has_subject"
-        ),
+        CheckConstraint("num_nonnulls(deal_id, contact_id, company_id) >= 1", name="has_subject"),
         CheckConstraint("length(body) BETWEEN 1 AND 5000", name="body_length"),
         Index("ix_activities_workspace_id_deal_id", "workspace_id", "deal_id"),
         Index("ix_activities_workspace_id_contact_id", "workspace_id", "contact_id"),

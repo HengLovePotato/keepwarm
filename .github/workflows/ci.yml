@@ -1,0 +1,179 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql+psycopg://keepwarm:keepwarm@localhost:5432/keepwarm
+  TEST_DATABASE_URL: postgresql+psycopg://keepwarm:keepwarm@localhost:5432/keepwarm_test
+  DEMO_NOW: "2026-12-30T09:00:00+08:00"
+
+jobs:
+  api:
+    name: API · lint, typecheck, migrate, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: keepwarm
+          POSTGRES_PASSWORD: keepwarm
+          POSTGRES_DB: keepwarm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U keepwarm" --health-interval 5s --health-timeout 3s --health-retries 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - name: Install
+        run: uv sync --frozen
+      - name: Ruff (lint + format)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: mypy (strict)
+        run: uv run mypy .
+      - name: Create the test database
+        run: PGPASSWORD=keepwarm psql -h localhost -U keepwarm -d keepwarm -c "CREATE DATABASE keepwarm_test"
+      - name: Migrate and check models match migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Unit and integration tests
+        run: uv run pytest --cov --cov-report=term-missing:skip-covered
+      - name: Seed the demo data
+        run: uv run python -m app.seed --reset --now "$DEMO_NOW"
+
+  web:
+    name: Web · lint, format, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright, desktop + phone)
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: keepwarm
+          POSTGRES_PASSWORD: keepwarm
+          POSTGRES_DB: keepwarm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U keepwarm" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            e2e/package-lock.json
+      - name: Install the API, migrate and load demo data
+        working-directory: api
+        run: |
+          uv sync --frozen --no-dev
+          uv run --no-dev alembic upgrade head
+          uv run --no-dev python -m app.seed --reset --now "$DEMO_NOW"
+      - name: Start the API with a frozen clock
+        working-directory: api
+        env:
+          FAKE_NOW: ${{ env.DEMO_NOW }}
+        run: |
+          uv run --no-dev uvicorn app.main:app --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/v1/health && break; sleep 1; done
+      - name: Build and serve the web app
+        working-directory: web
+        run: |
+          npm ci
+          VITE_DEMO_HINT=true npm run build
+          npx vite preview --port 4173 --strictPort > ../web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx tsc --noEmit -p .
+          npx playwright install --with-deps chromium
+      - name: Run end-to-end tests
+        working-directory: e2e
+        run: npx playwright test
+      - name: Upload report and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            api.log
+            web.log
+          retention-days: 7
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Compose file is valid
+        run: docker compose config -q
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          push: false
+          tags: keepwarm-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          push: false
+          tags: keepwarm-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

@@ -1,0 +1,71 @@
+[project]
+name = "keepwarm-api"
+version = "0.1.0"
+description = "Keepwarm REST API: a lightweight CRM that keeps every deal warm"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.170.3",
+  "uvicorn[standard]>=0.58.0",
+  "sqlalchemy>=2.1.10",
+  "alembic>=1.20.1",
+  "psycopg[binary]>=3.3.11",
+  "pydantic>=2.14.4",
+  "pydantic-settings>=2.16.4",
+  "email-validator>=2.4.0",
+  "argon2-cffi>=25.1.0",
+  "tzdata>=2026.6",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "httpx2>=2.18.2",
+  "ruff>=0.17.8",
+  "mypy>=2.5.0",
+  "pyyaml>=6.0.5",
+  "types-pyyaml>=6.0.12.20261229",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "DTZ", "RUF", "N", "S", "PT", "RET", "PERF"]
+ignore = ["B008", "S101", "N818"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311", "DTZ001"]
+"app/seed.py" = ["S311", "S105", "S106"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+warn_return_any = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = ["integration: needs PostgreSQL (TEST_DATABASE_URL)"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed.py"]

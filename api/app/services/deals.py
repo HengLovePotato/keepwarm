@@ -213,18 +213,29 @@ def reopen_deal(ctx: Ctx, deal_id: int, data: s.ReopenIn) -> Deal:
 
 
 def delete_deal(ctx: Ctx, deal_id: int) -> None:
+    """Admins only. Tasks, history and system entries go with the deal, as do activities that
+    were only about the deal; calls, emails and notes also filed under the contact or company
+    stay there, and a note records the deletion."""
     ctx.require_admin()
     deal = get_deal(ctx, deal_id, lock=True)
-    ctx.db.delete(deal)
-    ctx.db.flush()
     ctx.db.execute(
         delete(Activity).where(
             Activity.workspace_id == ctx.workspace.id,
-            Activity.deal_id.is_(None),
-            Activity.contact_id.is_(None),
-            Activity.company_id.is_(None),
+            Activity.deal_id == deal.id,
+            or_(
+                Activity.kind == "system",
+                (Activity.contact_id.is_(None) & Activity.company_id.is_(None)),
+            ),
         )
     )
+    if deal.contact_id is not None or deal.company_id is not None:
+        log_system(
+            ctx,
+            f"Deal \u201c{deal.title}\u201d was deleted by {ctx.user.name}",
+            contact_id=deal.contact_id,
+            company_id=deal.company_id,
+        )
+    ctx.db.delete(deal)
     ctx.db.commit()
 
 

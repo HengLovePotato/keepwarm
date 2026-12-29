@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any
 
 import pytest
 
@@ -19,8 +20,8 @@ from app.domain.rules import RuleError
 TODAY = date(2026, 12, 30)
 
 
-def snap(**overrides) -> DealSnapshot:
-    base = {
+def snap(**overrides: object) -> DealSnapshot:
+    base: dict[str, Any] = {
         "status": "open",
         "rot_days": 7,
         "stage_entered_on": date(2026, 12, 28),

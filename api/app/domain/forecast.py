@@ -1,8 +1,8 @@
 """Forecast and performance arithmetic, kept free of the database so it can be unit tested.
 
 * Open deals are bucketed by the month of their expected close date. A deal whose close date has
-  already passed is counted in the current month and marked as *slipped*; deals with no close date
-  are reported separately as *unscheduled*.
+  already passed is *slipped*: it still counts (in the current month if its date is in an earlier
+  month), because it is still open. Deals with no close date are reported as *unscheduled*.
 * Weighted value = value x the probability of the deal's current stage.
 * Won deals are bucketed by the month they were won (in the workspace time zone).
 """
@@ -75,8 +75,8 @@ def build_forecast(
             result.unscheduled_cents += deal.value_cents
             result.unscheduled_weighted_cents += weighted
             continue
-        slipped = deal.expected_close_date < first
-        key = month_key(first if slipped else deal.expected_close_date)
+        slipped = deal.expected_close_date < today
+        key = month_key(max(first, deal.expected_close_date))
         bucket = index.get(key)
         if bucket is None:  # beyond the horizon
             continue

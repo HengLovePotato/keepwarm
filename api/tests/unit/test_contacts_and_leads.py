@@ -95,9 +95,10 @@ def test_round_robin_wraps_and_skips_gaps():
 
 def test_round_robin_is_fair_over_many_leads():
     counts = {1: 0, 2: 0, 3: 0}
-    cursor = None
+    cursor: int | None = None
     for _ in range(30):
         cursor = next_assignee([1, 2, 3], cursor)
+        assert cursor is not None
         counts[cursor] += 1
     assert counts == {1: 10, 2: 10, 3: 10}
 

@@ -35,9 +35,18 @@ def test_open_deals_bucket_by_close_month_and_weight_by_probability():
 
 
 def test_slipped_deals_count_in_the_current_month():
-    result = build_forecast([OpenDeal(100_00, 10, date(2026, 11, 2), 1)], [], TODAY, 2)
+    result = build_forecast(
+        [
+            OpenDeal(100_00, 10, date(2026, 11, 2), 1),  # last month
+            OpenDeal(100_00, 10, date(2026, 12, 29), 1),  # earlier this month
+            OpenDeal(100_00, 10, TODAY, 1),  # due today: not slipped yet
+        ],
+        [],
+        TODAY,
+        2,
+    )
     current = result.months[0]
-    assert (current.open_count, current.slipped_count, current.weighted_cents) == (1, 1, 10_00)
+    assert (current.open_count, current.slipped_count, current.weighted_cents) == (3, 2, 30_00)
 
 
 def test_unscheduled_and_beyond_horizon():

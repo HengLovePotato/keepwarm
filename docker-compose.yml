@@ -1,0 +1,42 @@
+# One command to run Keepwarm: docker compose up --build, then open http://localhost:8080
+name: keepwarm
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-keepwarm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-keepwarm}
+      POSTGRES_DB: ${POSTGRES_DB:-keepwarm}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-keepwarm}:${POSTGRES_PASSWORD:-keepwarm}@db:5432/${POSTGRES_DB:-keepwarm}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_DEMO_HINT: ${SEED_DEMO:-true}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:

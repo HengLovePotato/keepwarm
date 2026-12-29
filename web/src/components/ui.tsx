@@ -125,11 +125,21 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
+  const headingId = useId();
   return (
-    <section className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200 ${className}`}>
+    <section
+      aria-labelledby={title ? headingId : undefined}
+      className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200 ${className}`}
+    >
       {title || action ? (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {title ? <h2 className="text-base font-semibold text-stone-900">{title}</h2> : <span />}
+          {title ? (
+            <h2 id={headingId} className="text-base font-semibold text-stone-900">
+              {title}
+            </h2>
+          ) : (
+            <span />
+          )}
           {action}
         </div>
       ) : null}

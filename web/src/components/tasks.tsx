@@ -128,7 +128,7 @@ export function TaskRow({ task, showDeal = true }: { task: Task; showDeal?: bool
         <p className={`text-sm ${done ? "text-stone-400 line-through" : "text-stone-900"}`}>
           {task.title}
           {task.is_next_step && !done ? (
-            <span className="ml-2 rounded bg-ember-50 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-ember-800 uppercase">
+            <span className="ml-2 inline-block rounded bg-ember-50 px-1.5 py-0.5 whitespace-nowrap text-[0.65rem] font-semibold tracking-wide text-ember-800 uppercase">
               Next step
             </span>
           ) : null}

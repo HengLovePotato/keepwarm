@@ -162,7 +162,7 @@ function PerformanceView({ data }: { data: Performance }) {
     cents === null ? "–" : formatMoney(cents, data.currency, true);
   const reasons = Object.entries(data.lost_reasons).sort((a, b) => b[1] - a[1]);
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
       <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4">
         {[
           {

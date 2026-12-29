@@ -63,7 +63,7 @@ export function PipelinePage() {
         }
       />
       <ErrorBanner error={move.error} />
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="flex snap-x gap-3 overflow-x-auto pb-4">
         {columns.map((column) => (
           <section
             key={column.stage.id}

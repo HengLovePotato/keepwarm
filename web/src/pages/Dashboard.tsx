@@ -49,7 +49,7 @@ export function DashboardPage() {
         />
         <Stat label="Won this month" value={money(d.won_this_month_cents)} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card
           title={`Your tasks (${tasks.length})`}
           action={

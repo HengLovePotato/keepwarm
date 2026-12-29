@@ -1,0 +1,3658 @@
+openapi: 3.1.0
+info:
+  title: Keepwarm API
+  description: 'Keepwarm is a lightweight CRM for small teams that keeps every deal warm.
+
+
+    **Auth.** Sign in with `POST /api/v1/auth/login`; the session lives in an HttpOnly
+
+    `kw_session` cookie. Every unsafe request (POST, PATCH, PUT, DELETE) outside `/public` must
+
+    echo the `kw_csrf` cookie in an `X-CSRF-Token` header.
+
+
+    **Errors** always look like `{"error": {"code", "message", "details"}}`.
+
+
+    **Money** is integer cents in the workspace currency; calendar dates are days in the workspace
+
+    time zone.
+
+    '
+  version: 0.1.0
+paths:
+  /api/v1/health:
+    get:
+      tags:
+      - health
+      summary: Health
+      operationId: health_api_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Api V1 Health Get
+  /api/v1/auth/register:
+    post:
+      tags:
+      - auth
+      summary: Register
+      description: Create a workspace (with a default four-stage pipeline) and its owner, and sign in.
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - auth
+      summary: Login
+      description: Sign in. Five wrong passwords in a row lock the account for ten minutes.
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - auth
+      summary: Logout
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '204':
+          description: Successful Response
+  /api/v1/auth/me:
+    get:
+      tags:
+      - auth
+      summary: Me
+      operationId: me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOut'
+  /api/v1/auth/invites/{token}:
+    get:
+      tags:
+      - auth
+      summary: Invite Preview
+      description: What a join link is for, so the join page can greet the teammate.
+      operationId: invite_preview_api_v1_auth_invites__token__get
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitePreview'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/join:
+    post:
+      tags:
+      - auth
+      summary: Join
+      description: 'Accept an invite: create the teammate''s account and sign them in.'
+      operationId: join_api_v1_auth_join_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/workspace:
+    get:
+      tags:
+      - workspace
+      summary: Get Workspace
+      operationId: get_workspace_api_v1_workspace_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceOut'
+    patch:
+      tags:
+      - workspace
+      summary: Update Workspace
+      description: 'Owners and admins: name, time zone, currency and the public web form.'
+      operationId: update_workspace_api_v1_workspace_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users:
+    get:
+      tags:
+      - workspace
+      - team
+      summary: List Users
+      operationId: list_users_api_v1_users_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/UserOut'
+                type: array
+                title: Response List Users Api V1 Users Get
+  /api/v1/users/{user_id}:
+    patch:
+      tags:
+      - workspace
+      - team
+      summary: Update User
+      description: 'Anyone can rename themselves or step out of the lead rotation; admins can do that
+        for
+
+        members; only owners change roles.'
+      operationId: update_user_api_v1_users__user_id__patch
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users/{user_id}/deactivate:
+    post:
+      tags:
+      - workspace
+      - team
+      summary: Deactivate User
+      description: 'Switch a teammate off, signing them out everywhere. Their open deals and tasks must
+        go to
+
+        someone else (``reassign_to``).'
+      operationId: deactivate_user_api_v1_users__user_id__deactivate_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeactivateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users/{user_id}/reactivate:
+    post:
+      tags:
+      - workspace
+      - team
+      summary: Reactivate User
+      operationId: reactivate_user_api_v1_users__user_id__reactivate_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/invites:
+    get:
+      tags:
+      - workspace
+      - team
+      summary: List Invites
+      operationId: list_invites_api_v1_invites_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/InviteOut'
+                type: array
+                title: Response List Invites Api V1 Invites Get
+    post:
+      tags:
+      - workspace
+      - team
+      summary: Create Invite
+      description: Create a join link. The token is returned once and stored only as a hash.
+      operationId: create_invite_api_v1_invites_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteCreated'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/invites/{invite_id}:
+    delete:
+      tags:
+      - workspace
+      - team
+      summary: Revoke Invite
+      operationId: revoke_invite_api_v1_invites__invite_id__delete
+      parameters:
+      - name: invite_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Invite Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/stages:
+    get:
+      tags:
+      - workspace
+      - stages
+      summary: List Stages
+      operationId: list_stages_api_v1_stages_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/StageOut'
+                type: array
+                title: Response List Stages Api V1 Stages Get
+    post:
+      tags:
+      - workspace
+      - stages
+      summary: Create Stage
+      operationId: create_stage_api_v1_stages_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StageIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/stages/{stage_id}:
+    patch:
+      tags:
+      - workspace
+      - stages
+      summary: Update Stage
+      operationId: update_stage_api_v1_stages__stage_id__patch
+      parameters:
+      - name: stage_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Stage Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StageUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - workspace
+      - stages
+      summary: Delete Stage
+      description: Only stages that no deal (open or closed) has ever been left in can be deleted.
+      operationId: delete_stage_api_v1_stages__stage_id__delete
+      parameters:
+      - name: stage_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Stage Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/stages/order:
+    put:
+      tags:
+      - workspace
+      - stages
+      summary: Reorder Stages
+      description: Set the pipeline order by listing every stage id once.
+      operationId: reorder_stages_api_v1_stages_order_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/StageOut'
+                type: array
+                title: Response Reorder Stages Api V1 Stages Order Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies:
+    get:
+      tags:
+      - people
+      summary: List Companies
+      operationId: list_companies_api_v1_companies_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_CompanyOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - people
+      summary: Create Company
+      operationId: create_company_api_v1_companies_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/{company_id}:
+    get:
+      tags:
+      - people
+      summary: Get Company Route
+      operationId: get_company_route_api_v1_companies__company_id__get
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - people
+      summary: Update Company
+      operationId: update_company_api_v1_companies__company_id__patch
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Company Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - people
+      summary: Delete Company
+      description: Admins only. Contacts and deals stay, without the company.
+      operationId: delete_company_api_v1_companies__company_id__delete
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Company Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/contacts:
+    get:
+      tags:
+      - people
+      summary: List Contacts
+      operationId: list_contacts_api_v1_contacts_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Q
+      - name: company_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_ContactOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - people
+      summary: Create Contact
+      operationId: create_contact_api_v1_contacts_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/contacts/duplicates:
+    get:
+      tags:
+      - people
+      summary: Contact Duplicates
+      description: 'Likely duplicates: same phone, same email ignoring case/+tags/Gmail dots, or the same
+
+        full name at the same company.'
+      operationId: contact_duplicates_api_v1_contacts_duplicates_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DuplicateOut'
+                type: array
+                title: Response Contact Duplicates Api V1 Contacts Duplicates Get
+  /api/v1/contacts/{contact_id}:
+    get:
+      tags:
+      - people
+      summary: Get Contact Route
+      operationId: get_contact_route_api_v1_contacts__contact_id__get
+      parameters:
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Contact Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - people
+      summary: Update Contact
+      operationId: update_contact_api_v1_contacts__contact_id__patch
+      parameters:
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Contact Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - people
+      summary: Delete Contact
+      operationId: delete_contact_api_v1_contacts__contact_id__delete
+      parameters:
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Contact Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/contacts/{contact_id}/merge:
+    post:
+      tags:
+      - people
+      summary: Merge Contacts
+      description: Admins only. Fold ``other_id`` into this contact and delete it.
+      operationId: merge_contacts_api_v1_contacts__contact_id__merge_post
+      parameters:
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Contact Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/pipeline:
+    get:
+      tags:
+      - deals
+      summary: Pipeline Board
+      description: Open deals by stage with totals; deals carrying warnings sort to the top of a column.
+      operationId: pipeline_board_api_v1_pipeline_get
+      parameters:
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals/attention:
+    get:
+      tags:
+      - deals
+      summary: Deals Needing Attention
+      description: 'Open deals with no next step, an overdue next step, no activity for longer than their
+
+        stage allows, or a close date in the past, most urgent first.'
+      operationId: deals_needing_attention_api_v1_deals_attention_get
+      parameters:
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DealOut'
+                title: Response Deals Needing Attention Api V1 Deals Attention Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals:
+    get:
+      tags:
+      - deals
+      summary: List Deals
+      operationId: list_deals_api_v1_deals_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - open
+            - won
+            - lost
+            type: string
+          - type: 'null'
+          title: Status
+      - name: stage_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Stage Id
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      - name: company_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+      - name: contact_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_DealOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - deals
+      summary: Create Deal
+      operationId: create_deal_api_v1_deals_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals/{deal_id}:
+    get:
+      tags:
+      - deals
+      summary: Get Deal
+      operationId: get_deal_api_v1_deals__deal_id__get
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - deals
+      summary: Update Deal
+      operationId: update_deal_api_v1_deals__deal_id__patch
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - deals
+      summary: Delete Deal
+      operationId: delete_deal_api_v1_deals__deal_id__delete
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals/{deal_id}/move:
+    post:
+      tags:
+      - deals
+      summary: Move Deal
+      operationId: move_deal_api_v1_deals__deal_id__move_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals/{deal_id}/win:
+    post:
+      tags:
+      - deals
+      summary: Win Deal
+      description: Open -> won. Needs a value above zero; the open next step is cancelled.
+      operationId: win_deal_api_v1_deals__deal_id__win_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals/{deal_id}/lose:
+    post:
+      tags:
+      - deals
+      summary: Lose Deal
+      description: Open -> lost, with a reason; the open next step is cancelled.
+      operationId: lose_deal_api_v1_deals__deal_id__lose_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoseIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/deals/{deal_id}/reopen:
+    post:
+      tags:
+      - deals
+      summary: Reopen Deal
+      description: Won/lost -> open in the stage it left, with a new next step.
+      operationId: reopen_deal_api_v1_deals__deal_id__reopen_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Deal Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReopenIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/activities:
+    get:
+      tags:
+      - activities
+      summary: List Activities
+      operationId: list_activities_api_v1_activities_get
+      parameters:
+      - name: deal_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Deal Id
+      - name: contact_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+      - name: company_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityOut'
+                title: Response List Activities Api V1 Activities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - activities
+      summary: Create Activity
+      description: Log a call, email, meeting or note. On a deal it resets the staleness clock.
+      operationId: create_activity_api_v1_activities_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/activities/{activity_id}:
+    delete:
+      tags:
+      - activities
+      summary: Delete Activity
+      operationId: delete_activity_api_v1_activities__activity_id__delete
+      parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Activity Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks:
+    get:
+      tags:
+      - tasks
+      summary: List Tasks
+      operationId: list_tasks_api_v1_tasks_get
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          enum:
+          - mine
+          - all
+          type: string
+          default: mine
+          title: Scope
+      - name: status
+        in: query
+        required: false
+        schema:
+          enum:
+          - open
+          - done
+          - cancelled
+          - all
+          type: string
+          default: open
+          title: Status
+      - name: deal_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Deal Id
+      - name: contact_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskOut'
+                title: Response List Tasks Api V1 Tasks Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - tasks
+      summary: Create Task
+      description: 'With ``is_next_step`` the task becomes the deal''s one open next step (409 if it already
+
+        has one).'
+      operationId: create_task_api_v1_tasks_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}:
+    patch:
+      tags:
+      - tasks
+      summary: Update Task
+      operationId: update_task_api_v1_tasks__task_id__patch
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - tasks
+      summary: Delete Task
+      operationId: delete_task_api_v1_tasks__task_id__delete
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/complete:
+    post:
+      tags:
+      - tasks
+      summary: Complete Task
+      description: Mark done. For a deal task, ``next_step`` schedules the deal's next step atomically.
+      operationId: complete_task_api_v1_tasks__task_id__complete_post
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/reopen:
+    post:
+      tags:
+      - tasks
+      summary: Reopen Task
+      operationId: reopen_task_api_v1_tasks__task_id__reopen_post
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dashboard:
+    get:
+      tags:
+      - reports
+      summary: Dashboard
+      description: 'Your overdue and due-today tasks, the deals that need attention (yours, or everyone''s
+        for
+
+        admins) and this month''s numbers.'
+      operationId: dashboard_api_v1_dashboard_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardOut'
+  /api/v1/reports/forecast:
+    get:
+      tags:
+      - reports
+      summary: Forecast
+      description: 'Open pipeline by expected close month, weighted by stage probability, next to what
+        was
+
+        actually won.'
+      operationId: forecast_api_v1_reports_forecast_get
+      parameters:
+      - name: months
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 6
+          title: Months
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports/performance:
+    get:
+      tags:
+      - reports
+      summary: Performance
+      description: Win rate, cycle time, lost reasons and the stage funnel for the last ``days`` days.
+      operationId: performance_api_v1_reports_performance_get
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 7
+          default: 90
+          title: Days
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerformanceOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/public/forms/{slug}:
+    get:
+      tags:
+      - public
+      summary: Get Form
+      operationId: get_form_api_v1_public_forms__slug__get
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicFormOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/public/forms/{slug}/leads:
+    post:
+      tags:
+      - public
+      summary: Submit Lead
+      description: 'No sign-in. Creates the contact, company and a deal in the first stage with a "reply"
+
+        next step, assigned round-robin; a returning contact''s open deal is warmed instead.'
+      operationId: submit_lead_api_v1_public_forms__slug__leads_post
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadIn'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadAccepted'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ActivityIn:
+      properties:
+        kind:
+          type: string
+          enum:
+          - call
+          - email
+          - meeting
+          - note
+          title: Kind
+        body:
+          type: string
+          maxLength: 5000
+          minLength: 1
+          title: Body
+        occurred_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Occurred At
+          description: Defaults to now
+        deal_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Deal Id
+        contact_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+        company_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - body
+      title: ActivityIn
+    ActivityOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          enum:
+          - call
+          - email
+          - meeting
+          - note
+          - system
+          title: Kind
+        body:
+          type: string
+          title: Body
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+        deal:
+          anyOf:
+          - $ref: '#/components/schemas/DealRef'
+          - type: 'null'
+        contact:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        user:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - kind
+      - body
+      - occurred_at
+      - deal
+      - contact
+      - company
+      - user
+      title: ActivityOut
+    AttentionOut:
+      properties:
+        flags:
+          items:
+            type: string
+            enum:
+            - no_next_step
+            - next_step_overdue
+            - stale
+            - close_date_passed
+          type: array
+          title: Flags
+        days_in_stage:
+          type: integer
+          title: Days In Stage
+        days_since_activity:
+          type: integer
+          title: Days Since Activity
+      type: object
+      required:
+      - flags
+      - days_in_stage
+      - days_since_activity
+      title: AttentionOut
+    BoardColumn:
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageOut'
+        deals:
+          items:
+            $ref: '#/components/schemas/DealOut'
+          type: array
+          title: Deals
+        total_cents:
+          type: integer
+          title: Total Cents
+        weighted_cents:
+          type: integer
+          title: Weighted Cents
+      type: object
+      required:
+      - stage
+      - deals
+      - total_cents
+      - weighted_cents
+      title: BoardColumn
+    BoardOut:
+      properties:
+        columns:
+          items:
+            $ref: '#/components/schemas/BoardColumn'
+          type: array
+          title: Columns
+        currency:
+          type: string
+          title: Currency
+      type: object
+      required:
+      - columns
+      - currency
+      title: BoardOut
+    CompanyIn:
+      properties:
+        name:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Name
+        domain:
+          anyOf:
+          - type: string
+            maxLength: 253
+          - type: 'null'
+          title: Domain
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Phone
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Notes
+        owner_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      title: CompanyIn
+    CompanyOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        domain:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Domain
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        owner:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        contact_count:
+          type: integer
+          title: Contact Count
+        open_deal_count:
+          type: integer
+          title: Open Deal Count
+        open_cents:
+          type: integer
+          title: Open Cents
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - domain
+      - phone
+      - notes
+      - owner
+      - contact_count
+      - open_deal_count
+      - open_cents
+      - created_at
+      title: CompanyOut
+    CompanyUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Name
+        domain:
+          anyOf:
+          - type: string
+            maxLength: 253
+          - type: 'null'
+          title: Domain
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Phone
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Notes
+        owner_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      additionalProperties: false
+      type: object
+      title: CompanyUpdate
+    CompleteIn:
+      properties:
+        next_step:
+          anyOf:
+          - $ref: '#/components/schemas/NextStepIn'
+          - type: 'null'
+          description: 'For a deal''s next step: schedule the one after it'
+      additionalProperties: false
+      type: object
+      title: CompleteIn
+    CompleteOut:
+      properties:
+        task:
+          $ref: '#/components/schemas/TaskOut'
+        next_step:
+          anyOf:
+          - $ref: '#/components/schemas/TaskOut'
+          - type: 'null'
+      type: object
+      required:
+      - task
+      - next_step
+      title: CompleteOut
+    ContactIn:
+      properties:
+        first_name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: First Name
+        last_name:
+          type: string
+          maxLength: 80
+          title: Last Name
+          default: ''
+        email:
+          anyOf:
+          - type: string
+            format: email
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Phone
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        company_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Notes
+        owner_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      additionalProperties: false
+      type: object
+      required:
+      - first_name
+      title: ContactIn
+    ContactOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        first_name:
+          type: string
+          title: First Name
+        last_name:
+          type: string
+          title: Last Name
+        full_name:
+          type: string
+          title: Full Name
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        owner:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        open_deal_count:
+          type: integer
+          title: Open Deal Count
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - first_name
+      - last_name
+      - full_name
+      - email
+      - phone
+      - title
+      - notes
+      - company
+      - owner
+      - open_deal_count
+      - created_at
+      title: ContactOut
+    ContactUpdate:
+      properties:
+        first_name:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: First Name
+        last_name:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Last Name
+        email:
+          anyOf:
+          - type: string
+            format: email
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Phone
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        company_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Notes
+        owner_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+      additionalProperties: false
+      type: object
+      title: ContactUpdate
+    DashboardOut:
+      properties:
+        today:
+          type: string
+          format: date
+          title: Today
+        currency:
+          type: string
+          title: Currency
+        my_overdue:
+          items:
+            $ref: '#/components/schemas/TaskOut'
+          type: array
+          title: My Overdue
+        my_today:
+          items:
+            $ref: '#/components/schemas/TaskOut'
+          type: array
+          title: My Today
+        needs_attention:
+          items:
+            $ref: '#/components/schemas/DealOut'
+          type: array
+          title: Needs Attention
+        open_count:
+          type: integer
+          title: Open Count
+        open_cents:
+          type: integer
+          title: Open Cents
+        weighted_this_month_cents:
+          type: integer
+          title: Weighted This Month Cents
+        won_this_month_cents:
+          type: integer
+          title: Won This Month Cents
+      type: object
+      required:
+      - today
+      - currency
+      - my_overdue
+      - my_today
+      - needs_attention
+      - open_count
+      - open_cents
+      - weighted_this_month_cents
+      - won_this_month_cents
+      title: DashboardOut
+    DeactivateIn:
+      properties:
+        reassign_to:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Reassign To
+          description: Teammate who takes over the user's open deals and tasks
+      additionalProperties: false
+      type: object
+      title: DeactivateIn
+    DealDetail:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        value_cents:
+          type: integer
+          title: Value Cents
+        weighted_cents:
+          type: integer
+          title: Weighted Cents
+        status:
+          type: string
+          enum:
+          - open
+          - won
+          - lost
+          title: Status
+        stage:
+          $ref: '#/components/schemas/StageRef'
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        contact:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        owner:
+          $ref: '#/components/schemas/Ref'
+        expected_close_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Close Date
+        source:
+          type: string
+          enum:
+          - manual
+          - web_form
+          - referral
+          - outbound
+          - event
+          - other
+          title: Source
+        lost_reason:
+          anyOf:
+          - type: string
+            enum:
+            - price
+            - timing
+            - competitor
+            - no_decision
+            - no_fit
+            - other
+          - type: 'null'
+          title: Lost Reason
+        lost_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Note
+        closed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Closed At
+        stage_entered_at:
+          type: string
+          format: date-time
+          title: Stage Entered At
+        last_activity_at:
+          type: string
+          format: date-time
+          title: Last Activity At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        next_step:
+          anyOf:
+          - $ref: '#/components/schemas/NextStepOut'
+          - type: 'null'
+        attention:
+          $ref: '#/components/schemas/AttentionOut'
+        events:
+          items:
+            $ref: '#/components/schemas/DealEventOut'
+          type: array
+          title: Events
+      type: object
+      required:
+      - id
+      - title
+      - value_cents
+      - weighted_cents
+      - status
+      - stage
+      - company
+      - contact
+      - owner
+      - expected_close_date
+      - source
+      - lost_reason
+      - lost_note
+      - closed_at
+      - stage_entered_at
+      - last_activity_at
+      - created_at
+      - next_step
+      - attention
+      - events
+      title: DealDetail
+    DealEventOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          enum:
+          - created
+          - moved
+          - won
+          - lost
+          - reopened
+          title: Kind
+        from_stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Stage
+        to_stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Stage
+        user:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User
+        at:
+          type: string
+          format: date-time
+          title: At
+      type: object
+      required:
+      - id
+      - kind
+      - from_stage
+      - to_stage
+      - user
+      - at
+      title: DealEventOut
+    DealIn:
+      properties:
+        title:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Title
+        value_cents:
+          type: integer
+          maximum: 1000000000000.0
+          minimum: 0.0
+          title: Value Cents
+          default: 0
+        stage_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Stage Id
+          description: Defaults to the first stage
+        company_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+        contact_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+        owner_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+          description: Defaults to you
+        expected_close_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Close Date
+        source:
+          type: string
+          enum:
+          - manual
+          - web_form
+          - referral
+          - outbound
+          - event
+          - other
+          title: Source
+          default: manual
+        next_step:
+          anyOf:
+          - $ref: '#/components/schemas/NextStepIn'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      title: DealIn
+    DealOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        value_cents:
+          type: integer
+          title: Value Cents
+        weighted_cents:
+          type: integer
+          title: Weighted Cents
+        status:
+          type: string
+          enum:
+          - open
+          - won
+          - lost
+          title: Status
+        stage:
+          $ref: '#/components/schemas/StageRef'
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        contact:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        owner:
+          $ref: '#/components/schemas/Ref'
+        expected_close_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Close Date
+        source:
+          type: string
+          enum:
+          - manual
+          - web_form
+          - referral
+          - outbound
+          - event
+          - other
+          title: Source
+        lost_reason:
+          anyOf:
+          - type: string
+            enum:
+            - price
+            - timing
+            - competitor
+            - no_decision
+            - no_fit
+            - other
+          - type: 'null'
+          title: Lost Reason
+        lost_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Note
+        closed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Closed At
+        stage_entered_at:
+          type: string
+          format: date-time
+          title: Stage Entered At
+        last_activity_at:
+          type: string
+          format: date-time
+          title: Last Activity At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        next_step:
+          anyOf:
+          - $ref: '#/components/schemas/NextStepOut'
+          - type: 'null'
+        attention:
+          $ref: '#/components/schemas/AttentionOut'
+      type: object
+      required:
+      - id
+      - title
+      - value_cents
+      - weighted_cents
+      - status
+      - stage
+      - company
+      - contact
+      - owner
+      - expected_close_date
+      - source
+      - lost_reason
+      - lost_note
+      - closed_at
+      - stage_entered_at
+      - last_activity_at
+      - created_at
+      - next_step
+      - attention
+      title: DealOut
+    DealRef:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+      type: object
+      required:
+      - id
+      - title
+      title: DealRef
+    DealUpdate:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Title
+        value_cents:
+          anyOf:
+          - type: integer
+            maximum: 1000000000000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Value Cents
+        company_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Company Id
+        contact_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+        owner_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Owner Id
+        expected_close_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Close Date
+        source:
+          anyOf:
+          - type: string
+            enum:
+            - manual
+            - web_form
+            - referral
+            - outbound
+            - event
+            - other
+          - type: 'null'
+          title: Source
+      additionalProperties: false
+      type: object
+      title: DealUpdate
+    DuplicateOut:
+      properties:
+        first:
+          $ref: '#/components/schemas/ContactOut'
+        second:
+          $ref: '#/components/schemas/ContactOut'
+        reasons:
+          items:
+            type: string
+            enum:
+            - same_phone
+            - same_email
+            - same_name
+          type: array
+          title: Reasons
+      type: object
+      required:
+      - first
+      - second
+      - reasons
+      title: DuplicateOut
+    ForecastOut:
+      properties:
+        currency:
+          type: string
+          title: Currency
+        months:
+          items:
+            $ref: '#/components/schemas/MonthOut'
+          type: array
+          title: Months
+        unscheduled_count:
+          type: integer
+          title: Unscheduled Count
+        unscheduled_cents:
+          type: integer
+          title: Unscheduled Cents
+        unscheduled_weighted_cents:
+          type: integer
+          title: Unscheduled Weighted Cents
+        by_owner:
+          items:
+            $ref: '#/components/schemas/OwnerForecast'
+          type: array
+          title: By Owner
+      type: object
+      required:
+      - currency
+      - months
+      - unscheduled_count
+      - unscheduled_cents
+      - unscheduled_weighted_cents
+      - by_owner
+      title: ForecastOut
+    FunnelStep:
+      properties:
+        stage:
+          $ref: '#/components/schemas/Ref'
+        reached:
+          type: integer
+          title: Reached
+        conversion_to_next:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Conversion To Next
+      type: object
+      required:
+      - stage
+      - reached
+      - conversion_to_next
+      title: FunnelStep
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    InviteCreated:
+      properties:
+        invite:
+          $ref: '#/components/schemas/InviteOut'
+        token:
+          type: string
+          title: Token
+          description: 'Shown once: send the join link to the teammate'
+        join_path:
+          type: string
+          title: Join Path
+      type: object
+      required:
+      - invite
+      - token
+      - join_path
+      title: InviteCreated
+    InviteIn:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        role:
+          type: string
+          enum:
+          - admin
+          - member
+          title: Role
+          default: member
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      title: InviteIn
+    InviteOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          enum:
+          - admin
+          - member
+          title: Role
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        accepted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Accepted At
+      type: object
+      required:
+      - id
+      - email
+      - role
+      - created_at
+      - expires_at
+      - accepted_at
+      title: InviteOut
+    InvitePreview:
+      properties:
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          enum:
+          - admin
+          - member
+          title: Role
+        workspace_name:
+          type: string
+          title: Workspace Name
+      type: object
+      required:
+      - email
+      - role
+      - workspace_name
+      title: InvitePreview
+    JoinIn:
+      properties:
+        token:
+          type: string
+          maxLength: 100
+          minLength: 10
+          title: Token
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        password:
+          type: string
+          maxLength: 200
+          minLength: 10
+          title: Password
+      additionalProperties: false
+      type: object
+      required:
+      - token
+      - name
+      - password
+      title: JoinIn
+    LeadAccepted:
+      properties:
+        received:
+          type: boolean
+          title: Received
+          default: true
+      type: object
+      title: LeadAccepted
+    LeadIn:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        email:
+          type: string
+          format: email
+          title: Email
+        company:
+          anyOf:
+          - type: string
+            maxLength: 160
+          - type: 'null'
+          title: Company
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Phone
+        message:
+          anyOf:
+          - type: string
+            maxLength: 3000
+          - type: 'null'
+          title: Message
+        website:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Website
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - email
+      title: LeadIn
+    LoginIn:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Password
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - password
+      title: LoginIn
+    LoseIn:
+      properties:
+        reason:
+          type: string
+          enum:
+          - price
+          - timing
+          - competitor
+          - no_decision
+          - no_fit
+          - other
+          title: Reason
+        note:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      title: LoseIn
+    MeOut:
+      properties:
+        user:
+          $ref: '#/components/schemas/UserOut'
+        workspace:
+          $ref: '#/components/schemas/WorkspaceOut'
+        today:
+          type: string
+          format: date
+          title: Today
+      type: object
+      required:
+      - user
+      - workspace
+      - today
+      title: MeOut
+    MergeIn:
+      properties:
+        other_id:
+          type: integer
+          title: Other Id
+          description: Contact folded into this one and then deleted
+      additionalProperties: false
+      type: object
+      required:
+      - other_id
+      title: MergeIn
+    MonthOut:
+      properties:
+        month:
+          type: string
+          title: Month
+        open_count:
+          type: integer
+          title: Open Count
+        open_cents:
+          type: integer
+          title: Open Cents
+        weighted_cents:
+          type: integer
+          title: Weighted Cents
+        slipped_count:
+          type: integer
+          title: Slipped Count
+        won_count:
+          type: integer
+          title: Won Count
+        won_cents:
+          type: integer
+          title: Won Cents
+      type: object
+      required:
+      - month
+      - open_count
+      - open_cents
+      - weighted_cents
+      - slipped_count
+      - won_count
+      - won_cents
+      title: MonthOut
+    MoveIn:
+      properties:
+        stage_id:
+          type: integer
+          title: Stage Id
+      additionalProperties: false
+      type: object
+      required:
+      - stage_id
+      title: MoveIn
+    NextStepIn:
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Title
+        due_date:
+          type: string
+          format: date
+          title: Due Date
+        assignee_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Assignee Id
+          description: Defaults to the deal owner
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - due_date
+      title: NextStepIn
+    NextStepOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        due_date:
+          type: string
+          format: date
+          title: Due Date
+        assignee:
+          $ref: '#/components/schemas/Ref'
+      type: object
+      required:
+      - id
+      - title
+      - due_date
+      - assignee
+      title: NextStepOut
+    OwnerForecast:
+      properties:
+        owner:
+          $ref: '#/components/schemas/Ref'
+        open_cents:
+          type: integer
+          title: Open Cents
+        weighted_cents:
+          type: integer
+          title: Weighted Cents
+        won_cents:
+          type: integer
+          title: Won Cents
+      type: object
+      required:
+      - owner
+      - open_cents
+      - weighted_cents
+      - won_cents
+      title: OwnerForecast
+    OwnerPerformance:
+      properties:
+        owner:
+          $ref: '#/components/schemas/Ref'
+        won_count:
+          type: integer
+          title: Won Count
+        lost_count:
+          type: integer
+          title: Lost Count
+        win_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Win Rate
+        won_cents:
+          type: integer
+          title: Won Cents
+      type: object
+      required:
+      - owner
+      - won_count
+      - lost_count
+      - win_rate
+      - won_cents
+      title: OwnerPerformance
+    Page_CompanyOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CompanyOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: Page[CompanyOut]
+    Page_ContactOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ContactOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: Page[ContactOut]
+    Page_DealOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/DealOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: Page[DealOut]
+    PerformanceOut:
+      properties:
+        currency:
+          type: string
+          title: Currency
+        days:
+          type: integer
+          title: Days
+        since:
+          type: string
+          format: date
+          title: Since
+        won_count:
+          type: integer
+          title: Won Count
+        lost_count:
+          type: integer
+          title: Lost Count
+        win_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Win Rate
+        won_cents:
+          type: integer
+          title: Won Cents
+        average_won_cents:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Average Won Cents
+        average_cycle_days:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Average Cycle Days
+        lost_reasons:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Lost Reasons
+        funnel:
+          items:
+            $ref: '#/components/schemas/FunnelStep'
+          type: array
+          title: Funnel
+        by_owner:
+          items:
+            $ref: '#/components/schemas/OwnerPerformance'
+          type: array
+          title: By Owner
+      type: object
+      required:
+      - currency
+      - days
+      - since
+      - won_count
+      - lost_count
+      - win_rate
+      - won_cents
+      - average_won_cents
+      - average_cycle_days
+      - lost_reasons
+      - funnel
+      - by_owner
+      title: PerformanceOut
+    PublicFormOut:
+      properties:
+        workspace_name:
+          type: string
+          title: Workspace Name
+        intro:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Intro
+      type: object
+      required:
+      - workspace_name
+      - intro
+      title: PublicFormOut
+    Ref:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - id
+      - name
+      title: Ref
+    RegisterIn:
+      properties:
+        workspace_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Workspace Name
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 200
+          minLength: 10
+          title: Password
+        timezone:
+          type: string
+          title: Timezone
+          default: UTC
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+          title: Currency
+          default: USD
+      additionalProperties: false
+      type: object
+      required:
+      - workspace_name
+      - name
+      - email
+      - password
+      title: RegisterIn
+    ReopenIn:
+      properties:
+        next_step:
+          $ref: '#/components/schemas/NextStepIn'
+      additionalProperties: false
+      type: object
+      required:
+      - next_step
+      title: ReopenIn
+    ReorderIn:
+      properties:
+        ids:
+          items:
+            type: integer
+          type: array
+          minItems: 1
+          title: Ids
+      additionalProperties: false
+      type: object
+      required:
+      - ids
+      title: ReorderIn
+    StageIn:
+      properties:
+        name:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Name
+        probability:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Probability
+        rot_days:
+          type: integer
+          maximum: 365.0
+          minimum: 1.0
+          title: Rot Days
+          description: Days without activity before a deal is stale
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - probability
+      - rot_days
+      title: StageIn
+    StageOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        position:
+          type: integer
+          title: Position
+        probability:
+          type: integer
+          title: Probability
+        rot_days:
+          type: integer
+          title: Rot Days
+        open_count:
+          type: integer
+          title: Open Count
+          default: 0
+        deal_count:
+          type: integer
+          title: Deal Count
+          default: 0
+      type: object
+      required:
+      - id
+      - name
+      - position
+      - probability
+      - rot_days
+      title: StageOut
+    StageRef:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        probability:
+          type: integer
+          title: Probability
+        position:
+          type: integer
+          title: Position
+      type: object
+      required:
+      - id
+      - name
+      - probability
+      - position
+      title: StageRef
+    StageUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 1
+          - type: 'null'
+          title: Name
+        probability:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 0.0
+          - type: 'null'
+          title: Probability
+        rot_days:
+          anyOf:
+          - type: integer
+            maximum: 365.0
+            minimum: 1.0
+          - type: 'null'
+          title: Rot Days
+      additionalProperties: false
+      type: object
+      title: StageUpdate
+    TaskIn:
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Title
+        due_date:
+          type: string
+          format: date
+          title: Due Date
+        assignee_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Assignee Id
+          description: Defaults to you
+        deal_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Deal Id
+        contact_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
+        is_next_step:
+          type: boolean
+          title: Is Next Step
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - due_date
+      title: TaskIn
+    TaskOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        due_date:
+          type: string
+          format: date
+          title: Due Date
+        status:
+          type: string
+          enum:
+          - open
+          - done
+          - cancelled
+          title: Status
+        is_next_step:
+          type: boolean
+          title: Is Next Step
+        deal:
+          anyOf:
+          - $ref: '#/components/schemas/DealRef'
+          - type: 'null'
+        contact:
+          anyOf:
+          - $ref: '#/components/schemas/Ref'
+          - type: 'null'
+        assignee:
+          $ref: '#/components/schemas/Ref'
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+        overdue:
+          type: boolean
+          title: Overdue
+        due_today:
+          type: boolean
+          title: Due Today
+      type: object
+      required:
+      - id
+      - title
+      - due_date
+      - status
+      - is_next_step
+      - deal
+      - contact
+      - assignee
+      - completed_at
+      - overdue
+      - due_today
+      title: TaskOut
+    TaskUpdate:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Title
+        due_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Due Date
+        assignee_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Assignee Id
+      additionalProperties: false
+      type: object
+      title: TaskUpdate
+    UserOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+          title: Role
+        active:
+          type: boolean
+          title: Active
+        in_lead_rotation:
+          type: boolean
+          title: In Lead Rotation
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - role
+      - active
+      - in_lead_rotation
+      title: UserOut
+    UserUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+          - type: 'null'
+          title: Name
+        role:
+          anyOf:
+          - type: string
+            enum:
+            - owner
+            - admin
+            - member
+          - type: 'null'
+          title: Role
+        in_lead_rotation:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: In Lead Rotation
+      additionalProperties: false
+      type: object
+      title: UserUpdate
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WorkspaceOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+        timezone:
+          type: string
+          title: Timezone
+        currency:
+          type: string
+          title: Currency
+        form_enabled:
+          type: boolean
+          title: Form Enabled
+        form_intro:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Form Intro
+      type: object
+      required:
+      - id
+      - name
+      - slug
+      - timezone
+      - currency
+      - form_enabled
+      - form_intro
+      title: WorkspaceOut
+    WorkspaceUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+          - type: 'null'
+          title: Name
+        timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Timezone
+        currency:
+          anyOf:
+          - type: string
+            pattern: ^[A-Z]{3}$
+          - type: 'null'
+          title: Currency
+        form_enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Form Enabled
+        form_intro:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Form Intro
+      additionalProperties: false
+      type: object
+      title: WorkspaceUpdate

@@ -2,11 +2,14 @@
 // workspace's "today" from the server, never the browser's clock.
 
 export function formatMoney(cents: number, currency: string, compact = false): string {
+  const large = compact && Math.abs(cents) >= 1_000_000_00;
+  const digits = large ? 1 : compact || cents % 100 === 0 ? 0 : 2;
   return new Intl.NumberFormat("en", {
     style: "currency",
     currency,
-    maximumFractionDigits: compact || cents % 100 === 0 ? 0 : 2,
-    notation: compact && Math.abs(cents) >= 1_000_000_00 ? "compact" : "standard",
+    minimumFractionDigits: digits === 2 ? 2 : 0,
+    maximumFractionDigits: digits,
+    notation: large ? "compact" : "standard",
   }).format(cents / 100);
 }
 

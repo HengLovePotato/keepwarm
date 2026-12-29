@@ -192,7 +192,7 @@ export function NextStepCard({ deal }: { deal: Deal }) {
     };
     return (
       <section
-        aria-label="Next step"
+        aria-label="What happens next"
         className={`rounded-xl p-4 ring-1 ${overdue ? "bg-red-50 ring-red-200" : "bg-ember-50 ring-ember-200"}`}
       >
         <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase">Next step</p>
@@ -213,7 +213,10 @@ export function NextStepCard({ deal }: { deal: Deal }) {
     );
   }
   return (
-    <section aria-label="Next step" className="rounded-xl bg-red-50 p-4 ring-1 ring-red-200">
+    <section
+      aria-label="What happens next"
+      className="rounded-xl bg-red-50 p-4 ring-1 ring-red-200"
+    >
       <p className="font-medium text-red-900">This deal has no next step</p>
       <p className="mb-3 text-sm text-red-800">
         Decide what happens next so it doesn&apos;t go cold.

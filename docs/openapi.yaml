@@ -25,7 +25,7 @@ paths:
     get:
       tags:
       - health
-      summary: Health
+      summary: Health check
       operationId: health_api_v1_health_get
       responses:
         '200':
@@ -93,7 +93,7 @@ paths:
     post:
       tags:
       - auth
-      summary: Logout
+      summary: Sign out
       operationId: logout_api_v1_auth_logout_post
       responses:
         '204':
@@ -102,7 +102,7 @@ paths:
     get:
       tags:
       - auth
-      summary: Me
+      summary: Current user
       operationId: me_api_v1_auth_me_get
       responses:
         '200':
@@ -587,7 +587,7 @@ paths:
     get:
       tags:
       - people
-      summary: Get Company Route
+      summary: Get Company
       operationId: get_company_route_api_v1_companies__company_id__get
       parameters:
       - name: company_id
@@ -762,7 +762,7 @@ paths:
     get:
       tags:
       - people
-      summary: Get Contact Route
+      summary: Get Contact
       operationId: get_contact_route_api_v1_contacts__contact_id__get
       parameters:
       - name: contact_id
@@ -1653,7 +1653,7 @@ paths:
     get:
       tags:
       - public
-      summary: Get Form
+      summary: Public form details
       operationId: get_form_api_v1_public_forms__slug__get
       parameters:
       - name: slug

@@ -59,13 +59,13 @@ def login(
     return _me(user, workspace, local_date(now, workspace.timezone))
 
 
-@router.post("/logout", status_code=204)
+@router.post("/logout", status_code=204, summary="Sign out")
 def logout(request: Request, response: Response, db: Db) -> None:
     auth.end_session(db, request.cookies.get(SESSION_COOKIE))
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
-@router.get("/me", response_model=s.MeOut)
+@router.get("/me", response_model=s.MeOut, summary="Current user")
 def me(ctx: CtxDep) -> s.MeOut:
     return _me(ctx.user, ctx.workspace, ctx.today)
 

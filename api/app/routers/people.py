@@ -27,7 +27,7 @@ def create_company(data: s.CompanyIn, ctx: CtxDep) -> s.CompanyOut:
     return present_companies(ctx, [people.create_company(ctx, data)])[0]
 
 
-@router.get("/companies/{company_id}", response_model=s.CompanyOut)
+@router.get("/companies/{company_id}", response_model=s.CompanyOut, summary="Get Company")
 def get_company_route(company_id: int, ctx: CtxDep) -> s.CompanyOut:
     return present_companies(ctx, [get_company(ctx, company_id)])[0]
 
@@ -67,7 +67,7 @@ def create_contact(data: s.ContactIn, ctx: CtxDep) -> s.ContactOut:
     return present_contacts(ctx, [people.create_contact(ctx, data)])[0]
 
 
-@router.get("/contacts/{contact_id}", response_model=s.ContactOut)
+@router.get("/contacts/{contact_id}", response_model=s.ContactOut, summary="Get Contact")
 def get_contact_route(contact_id: int, ctx: CtxDep) -> s.ContactOut:
     return present_contacts(ctx, [get_contact(ctx, contact_id)])[0]
 

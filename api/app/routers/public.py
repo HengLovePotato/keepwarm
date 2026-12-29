@@ -7,7 +7,7 @@ from app.services import leads
 router = APIRouter(prefix="/public", tags=["public"])
 
 
-@router.get("/forms/{slug}", response_model=s.PublicFormOut)
+@router.get("/forms/{slug}", response_model=s.PublicFormOut, summary="Public form details")
 def get_form(slug: str, db: Db) -> s.PublicFormOut:
     return leads.public_form(db, slug)
 

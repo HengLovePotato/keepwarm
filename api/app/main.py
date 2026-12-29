@@ -97,7 +97,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
 
     install_error_handlers(app)
 
-    @app.get(f"{API}/health", tags=["health"])
+    @app.get(f"{API}/health", tags=["health"], summary="Health check")
     def health() -> dict[str, str]:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))

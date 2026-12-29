@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor R as Rep
+    participant W as Web app
+    participant A as API (tasks service)
+    participant D as PostgreSQL
+
+    R->>W: "Done…" on the deal's next step
+    W->>R: dialog asks for the next one
+    R->>W: "Send install schedule", due Sat
+    W->>A: POST /tasks/31/complete {next_step}
+    A->>D: SELECT deal FOR UPDATE
+    A->>D: SELECT task FOR UPDATE
+    A->>A: task open? rep allowed? deal open? due not in the past?
+    A->>D: UPDATE task SET status = done
+    A->>D: UPDATE deal SET last_activity_at = now (warm)
+    A->>D: INSERT activity "Done: ..." (system)
+    A->>D: flush (frees the one-open-next-step slot)
+    A->>D: INSERT new next step (partial unique index guards)
+    A->>D: COMMIT
+    A-->>W: 200 {task, next_step}
+    W->>W: refresh deal, board, dashboard
+    Note over A,D: A second click races for the same row lock and gets 409 task_not_open

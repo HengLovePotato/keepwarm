@@ -1,0 +1,21 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Open: create (first or chosen stage)<br/>event created
+    state Open {
+        direction LR
+        Lead --> Qualified: move
+        Qualified --> Proposal: move
+        Proposal --> Negotiation: move
+        Negotiation --> Proposal: move back
+        Lead --> Proposal: skip ahead
+    }
+    Open --> Won: win<br/>[value > 0]<br/>next step cancelled
+    Open --> Lost: lose<br/>[reason given]<br/>next step cancelled
+    Won --> Open: reopen<br/>[new next step]<br/>back in the stage it left
+    Lost --> Open: reopen<br/>[new next step]
+    note right of Open
+        Attention flags while open:
+        no next step, next step overdue,
+        stale (idle > stage rot_days),
+        close date passed
+    end note

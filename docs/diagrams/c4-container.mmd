@@ -1,0 +1,20 @@
+flowchart TB
+    user["<b>Team member / visitor</b><br/>[Person]"]
+    subgraph kw["Keepwarm [Software system]"]
+        direction TB
+        web["<b>Web app</b><br/>[Container: React 19, TypeScript, Vite,<br/>served by nginx]<br/>Screens for the team and the public form"]
+        api["<b>API</b><br/>[Container: Python 3.13, FastAPI,<br/>SQLAlchemy 2, Uvicorn]<br/>REST /api/v1, sessions, business rules"]
+        db[("<b>Database</b><br/>[Container: PostgreSQL 16]<br/>Workspaces, people, deals, tasks,<br/>activities; constraints enforce invariants")]
+        mig["<b>Migrations & seed</b><br/>[Container: Alembic, CLI]<br/>Schema changes and demo data"]
+    end
+
+    user -- "HTTPS" --> web
+    web -- "JSON over same-origin /api<br/>(session cookie + CSRF header)" --> api
+    api -- "SQL (psycopg 3),<br/>row locks" --> db
+    mig -- "DDL / inserts" --> db
+
+    classDef person fill:#c2410c,stroke:#9a3412,color:#ffffff
+    classDef container fill:#44403c,stroke:#1c1917,color:#ffffff
+    class user person
+    class web,api,db,mig container
+    style kw fill:#fafaf9,stroke:#78716c,stroke-dasharray: 4 3,color:#1c1917

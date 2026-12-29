@@ -1,0 +1,23 @@
+flowchart TB
+    web["Web app"]
+    subgraph api["API [FastAPI]"]
+        direction TB
+        mw["<b>Middleware</b><br/>CORS, CSRF double-submit,<br/>error handlers"]
+        deps["<b>Dependencies</b><br/>session lookup, Ctx (user,<br/>workspace, now, today), clock"]
+        routers["<b>Routers</b><br/>auth, workspace & team, people,<br/>deals, work, reports, public"]
+        services["<b>Services</b><br/>auth, team, stages, people, deals,<br/>tasks, activities, leads, reports, present"]
+        domain["<b>Domain rules</b> (pure)<br/>pipeline state machine & attention,<br/>forecast & funnel, duplicates, rotation"]
+        models["<b>Models</b><br/>SQLAlchemy 2 mappings"]
+    end
+    db[("PostgreSQL")]
+
+    web --> mw --> routers
+    routers --> deps
+    routers --> services
+    services --> domain
+    services --> models --> db
+    deps --> models
+
+    classDef comp fill:#ffffff,stroke:#44403c,color:#1c1917
+    class mw,deps,routers,services,domain,models comp
+    style api fill:#fafaf9,stroke:#78716c,stroke-dasharray: 4 3,color:#1c1917

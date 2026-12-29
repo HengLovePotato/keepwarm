@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor U as Team member
+    participant W as Web app
+    participant A as API
+    participant D as PostgreSQL
+
+    W->>A: GET /api/v1/auth/me
+    A-->>W: 401 + Set-Cookie kw_csrf (readable)
+    U->>W: email + password
+    W->>A: POST /auth/login (X-CSRF-Token = kw_csrf)
+    A->>A: CSRF header matches cookie?
+    A->>D: SELECT user FOR UPDATE (lower(email))
+    alt locked_until in the future
+        A-->>W: 423 locked
+    else wrong password
+        A->>D: failed_logins + 1 (lock after 5)
+        A-->>W: 401 bad_credentials
+    else correct
+        A->>D: reset failures, INSERT session (sha256(token))
+        A-->>W: 200 Me + Set-Cookie kw_session (HttpOnly, SameSite=Lax)
+    end
+    W->>A: GET /dashboard (cookie)
+    A->>D: session by token hash, not expired, user active
+    A->>D: slide expiry (at most every 5 min)
+    A-->>W: 200 dashboard

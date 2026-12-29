@@ -1,0 +1,18 @@
+flowchart TB
+    rep["<b>Sales team member</b><br/>[Person]<br/>Works deals, logs activity,<br/>completes next steps"]
+    admin["<b>Owner / admin</b><br/>[Person]<br/>Sets up the pipeline,<br/>invites the team, merges duplicates"]
+    visitor["<b>Website visitor</b><br/>[Person]<br/>Sends an enquiry through<br/>the public form"]
+    kw["<b>Keepwarm</b><br/>[Software system]<br/>Lightweight CRM: deals with one next step,<br/>staleness alerts, forecast, round-robin leads"]
+    site["<b>Business website</b><br/>[External system]<br/>Links to the public<br/>enquiry form"]
+
+    rep -- "Uses (HTTPS, browser)" --> kw
+    admin -- "Configures (HTTPS, browser)" --> kw
+    visitor -- "Submits enquiries (HTTPS)" --> kw
+    site -. "Links to /f/:slug" .-> kw
+
+    classDef person fill:#c2410c,stroke:#9a3412,color:#ffffff
+    classDef system fill:#1c1917,stroke:#000000,color:#ffffff
+    classDef external fill:#a8a29e,stroke:#78716c,color:#1c1917
+    class rep,admin,visitor person
+    class kw system
+    class site external

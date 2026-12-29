@@ -1,0 +1,7 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Open: create<br/>[due >= today]
+    Open --> Done: complete<br/>(may schedule the next step)
+    Open --> Cancelled: deal won or lost<br/>(next steps only)
+    Done --> Open: reopen<br/>[no other open next step]
+    Cancelled --> Open: reopen<br/>[deal open again]

@@ -1,0 +1,30 @@
+flowchart TB
+    %% Put a TLS-terminating proxy in front of port 8080 in production.
+    browser["Browser<br/>(desktop or phone)"]
+    subgraph host["Docker host (docker compose)"]
+        direction TB
+        subgraph webc["web container: nginx:1.29-alpine :80"]
+            static["Built SPA (dist/)"]
+            proxy["/api/ reverse proxy"]
+        end
+        subgraph apic["api container: python:3.13-slim :8000"]
+            entry["entrypoint: alembic upgrade head,<br/>optional demo seed"]
+            uvicorn["Uvicorn + FastAPI"]
+        end
+        subgraph dbc["db container: postgres:16-alpine :5432"]
+            pg[("PostgreSQL 16")]
+            vol[["volume db-data"]]
+        end
+    end
+
+    browser -- "GET pages, port 8080" --> static
+    browser -- "/api/v1/* calls" --> proxy
+    proxy -- "http://api:8000" --> uvicorn
+    entry --> pg
+    uvicorn -- "postgresql+psycopg://db:5432" --> pg
+    pg --- vol
+
+    style host fill:#fafaf9,stroke:#78716c,color:#1c1917
+    style webc fill:#fff7ed,stroke:#c2410c,color:#1c1917
+    style apic fill:#fff7ed,stroke:#c2410c,color:#1c1917
+    style dbc fill:#f5f5f4,stroke:#78716c,color:#1c1917

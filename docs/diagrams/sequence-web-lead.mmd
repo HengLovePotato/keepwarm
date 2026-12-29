@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant W as Public form
+    participant A as API (leads service)
+    participant D as PostgreSQL
+
+    V->>W: name, email, company, message
+    W->>A: POST /public/forms/brightline/leads
+    alt honeypot filled
+        A-->>W: 202 (dropped quietly)
+    else real enquiry
+        A->>D: SELECT workspace FOR UPDATE (serialises intake)
+        A->>D: find contact by lower(email)
+        alt contact has an open deal
+            A->>D: warm that deal, log the message, add a reply task
+        else new or no open deal
+            A->>D: find or create company (case-insensitive)
+            A->>D: find or create contact
+            A->>A: next_assignee(in-rotation users, lead_cursor)
+            A->>D: lead_cursor = chosen user
+            A->>D: INSERT deal (first stage, source web_form)
+            A->>D: INSERT "Reply to ..." next step due today
+        end
+        A->>D: COMMIT
+        A-->>W: 202 received
+    end
+    W-->>V: "Thanks, we've got your message"

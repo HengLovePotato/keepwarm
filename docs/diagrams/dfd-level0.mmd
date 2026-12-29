@@ -1,0 +1,17 @@
+flowchart LR
+    rep["Sales team member<br/>(owner, admin, member)"]
+    admin["Workspace admin"]
+    visitor["Website visitor"]
+    system(("0<br/>Keepwarm CRM"))
+
+    rep -- "credentials, deals, stage moves,<br/>activities, tasks, next steps" --> system
+    system -- "today's tasks, attention queue,<br/>pipeline board, forecast" --> rep
+    admin -- "stages, invites, roles,<br/>web form settings, merges" --> system
+    system -- "join links, team list,<br/>duplicate suggestions" --> admin
+    visitor -- "enquiry (name, email,<br/>company, message)" --> system
+    system -- "acknowledgement" --> visitor
+
+    classDef ext fill:#fff7ed,stroke:#c2410c,color:#1c1917
+    classDef proc fill:#ffffff,stroke:#1c1917,stroke-width:2px,color:#1c1917
+    class rep,admin,visitor ext
+    class system proc

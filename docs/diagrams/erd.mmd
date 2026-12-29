@@ -1,0 +1,108 @@
+erDiagram
+    WORKSPACES ||--o{ USERS : "has"
+    WORKSPACES ||--o{ STAGES : "orders"
+    WORKSPACES ||--o{ INVITES : "issues"
+    USERS ||--o{ SESSIONS : "signs in with"
+    USERS ||--o{ INVITES : "sends"
+    WORKSPACES ||--o{ COMPANIES : "keeps"
+    COMPANIES |o--o{ CONTACTS : "employs"
+    COMPANIES |o--o{ DEALS : "buys through"
+    CONTACTS |o--o{ DEALS : "is primary on"
+    USERS ||--o{ DEALS : "owns"
+    STAGES ||--o{ DEALS : "holds"
+    DEALS ||--o{ DEAL_EVENTS : "records"
+    DEALS |o--o{ ACTIVITIES : "logs"
+    CONTACTS |o--o{ ACTIVITIES : "logs"
+    COMPANIES |o--o{ ACTIVITIES : "logs"
+    DEALS |o--o{ TASKS : "plans"
+    CONTACTS |o--o{ TASKS : "about"
+    USERS ||--o{ TASKS : "is assigned"
+
+    WORKSPACES {
+        bigint id PK
+        text slug UK "public form address"
+        text timezone "IANA zone for 'today'"
+        char3 currency
+        bool form_enabled
+        bigint lead_cursor "last user given a lead"
+    }
+    USERS {
+        bigint id PK
+        bigint workspace_id FK
+        text email UK "unique on lower(email)"
+        text role "owner | admin | member"
+        bool active
+        bool in_lead_rotation
+        int failed_logins
+        timestamptz locked_until
+    }
+    SESSIONS {
+        bigint id PK
+        char64 token_hash UK
+        bigint user_id FK
+        timestamptz expires_at
+    }
+    INVITES {
+        bigint id PK
+        char64 token_hash UK
+        text role "admin | member"
+        timestamptz expires_at
+        timestamptz accepted_at
+    }
+    STAGES {
+        bigint id PK
+        text name "unique per workspace, any case"
+        int position "unique, deferred"
+        int probability "0..100"
+        int rot_days "1..365"
+    }
+    COMPANIES {
+        bigint id PK
+        text name "unique per workspace, any case"
+        text domain "unique when set"
+        bigint owner_id FK
+    }
+    CONTACTS {
+        bigint id PK
+        bigint company_id FK
+        text first_name
+        text last_name
+        text email "unique per workspace when set"
+        text phone
+    }
+    DEALS {
+        bigint id PK
+        bigint stage_id FK
+        bigint owner_id FK
+        text status "open | won | lost"
+        bigint value_cents ">= 0"
+        date expected_close_date
+        text lost_reason "set iff lost"
+        timestamptz closed_at "set iff closed"
+        timestamptz stage_entered_at
+        timestamptz last_activity_at
+    }
+    DEAL_EVENTS {
+        bigint id PK
+        bigint deal_id FK
+        text kind "created | moved | won | lost | reopened"
+        bigint from_stage_id
+        bigint to_stage_id
+        timestamptz at
+    }
+    ACTIVITIES {
+        bigint id PK
+        text kind "call | email | meeting | note | system"
+        text body
+        timestamptz occurred_at
+        bigint deal_id FK "at least one subject"
+    }
+    TASKS {
+        bigint id PK
+        text title
+        date due_date
+        text status "open | done | cancelled"
+        bool is_next_step "one open per deal"
+        bigint deal_id FK
+        bigint assignee_id FK
+    }

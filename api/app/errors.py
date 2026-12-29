@@ -22,6 +22,11 @@ class AppError(Exception):
         self.details = details
 
 
+class Invalid(AppError):
+    status = 422
+    code = "invalid"
+
+
 class Unauthorized(AppError):
     status = 401
     code = "unauthorized"

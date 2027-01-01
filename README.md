@@ -8,7 +8,7 @@
 One next step per deal, stale-deal alerts per stage, a weighted forecast and a web form that shares leads out fairly.</p>
 
 <p align="center">
-  <a href="https://github.com/YOUR-USERNAME/keepwarm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/YOUR-USERNAME/keepwarm/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/HengLovePotato/keepwarm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/HengLovePotato/keepwarm/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-c2410c.svg"></a>
   <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776ab.svg">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.170-009688.svg">

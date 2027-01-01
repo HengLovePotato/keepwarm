@@ -29,5 +29,5 @@ All notable changes to this project are documented here. The format follows
 - Demo workspace seed, Docker Compose setup, GitHub Actions CI, Dependabot, and documentation
   with ADRs and diagrams.
 
-[Unreleased]: https://github.com/YOUR-USERNAME/keepwarm/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/YOUR-USERNAME/keepwarm/releases/tag/v0.1.0
+[Unreleased]: https://github.com/HengLovePotato/keepwarm/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/HengLovePotato/keepwarm/releases/tag/v0.1.0

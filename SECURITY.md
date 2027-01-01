@@ -9,7 +9,7 @@
 ## Reporting a vulnerability
 
 Please **don't open a public issue**. Report privately through GitHub's
-[private vulnerability reporting](https://github.com/YOUR-USERNAME/keepwarm/security/advisories/new)
+[private vulnerability reporting](https://github.com/HengLovePotato/keepwarm/security/advisories/new)
 for this repository. Include what you found, how to reproduce it and the impact you expect.
 
 You can expect an acknowledgement within a few days and a plan for a fix once the report is
